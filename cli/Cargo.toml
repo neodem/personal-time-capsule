@@ -37,3 +37,8 @@ flate2 = { version = "1", default-features = false, features = ["rust_backend"] 
 
 [dev-dependencies]
 tempfile = "3"
+# EXPERIMENTAL eval only (ROADMAP.md item 26's SLIP-0039 gap) -- not wired
+# into ptc encrypt/unlock yet. See tests/slip39_core_eval.rs. Remove this
+# if the evaluation doesn't pan out; promote to a real [dependencies] entry
+# (and a Cipher-trait-style abstraction) only after a deliberate decision.
+slip39-core = "0.1"
