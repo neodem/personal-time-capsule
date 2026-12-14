@@ -45,6 +45,8 @@ Same shape as `data/provenance/events.yaml` (see `METADATA.md`), with two additi
 
 `reseal` — the rare, exceptional case where a capsule's payload manifest is legitimately regenerated after sealing (e.g. a real error discovered in the original bagging, or a later, deliberate multi-part release where a privacy-zoned collection is resealed on its own schedule — the latter likely intersects with `ROADMAP.md` item 14, access/release model). A `reseal` entry must record `manifest_checksum_before` and `manifest_checksum_after`, plus a `note` explaining why. A verifier who finds `manifest-sha256.txt` doesn't match what they last recorded should treat that as a serious red flag *unless* a corresponding `reseal` entry accounts for it — see Open questions, below, for the honest limits of that defense.
 
+`privacy_rereview` — the mandatory checkpoint between `unlock` and `access` (`LIFECYCLE.md` stages 10-11) that re-checks whether any `privacy-overrides.yaml`-flagged item still needs to stay held back, now that the content is actually decrypted and the creator's original screening may be decades old — see `ACCESS.md`'s "Pre-access privacy re-review." `outcome` should record the status found per flagged item (believed deceased / believed still living / unknown) and `note` the resulting effective release date if an additional bounded hold applied.
+
 ### Worked example
 
 ```yaml
@@ -76,6 +78,13 @@ Same shape as `data/provenance/events.yaml` (see `METADATA.md`), with two additi
   agent: "Springfield Historical Society"
   outcome: "pass"
   note: "Re-verified after restoration from Riverside Public Library's replica"
+
+- date: "2076-04-02"
+  type: privacy_rereview
+  agent: "Springfield Historical Society; Priya Smith (daughter), share 1 of 3"
+  collection: email
+  outcome: "1 of 2 flagged items: third party believed deceased (per data/person/people.yaml and a located obituary). 1 of 2: status unknown"
+  note: "Unknown item held an additional 10 years per CUSTODIAN_AGREEMENT.md; new effective release date 2086-04-02"
 ```
 
 ## Fixity-check cadence
@@ -101,4 +110,4 @@ As with cadence, the real obligations (who must do what, by when) are Phase 3 (`
 
 ## Status
 
-First pass, written during Phase 2 (Specification), addressing [`ROADMAP.md`](./ROADMAP.md) item 11. The `preservation-log.yaml` / `data/provenance/events.yaml` split is a direct response to a gap `METADATA.md` flagged in its own "Open questions" section — still open to challenge per [`CONTRIBUTING.md`](./CONTRIBUTING.md), particularly whether a second file is the right resolution versus something simpler.
+First pass, written during Phase 2 (Specification), addressing [`ROADMAP.md`](./ROADMAP.md) item 11. The `preservation-log.yaml` / `data/provenance/events.yaml` split is a direct response to a gap `METADATA.md` flagged in its own "Open questions" section — still open to challenge per [`CONTRIBUTING.md`](./CONTRIBUTING.md), particularly whether a second file is the right resolution versus something simpler. Amended after Phase 5 outreach feedback (Dr. Alex Poole, Drexel) to add the `privacy_rereview` event type — see `ACCESS.md`'s "Pre-access privacy re-review."

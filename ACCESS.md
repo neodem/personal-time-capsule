@@ -46,6 +46,20 @@ The genuinely hard case, and where this document does its real work.
   outcome: "Key reconstructed; email collection decrypted"
 ```
 
+## Pre-access privacy re-review
+
+A gap distinct from everything above: all of the preceding sections are about confirming a release *trigger* fired. None of them ask whether the creator's original privacy screening (`PRIVACY.md`, `privacy-overrides.yaml`) still makes sense by the time release actually happens — potentially decades after the creator who did that screening has died. A correspondent flagged `third-party-privacy` because they were alive and hadn't consented in, say, 2026 may well still be alive in 2076; nothing in the trigger logic above ever asks that question again (Phase 5 outreach feedback, Dr. Alex Poole).
+
+**The fix: a mandatory checkpoint between `unlock` (stage 10) and `access` (stage 11).** Once trustees have reconstructed the key and the custodian holds decrypted content, but before anyone outside the custodian/trustees actually sees it, the custodian (ideally with at least one participating trustee) does a bounded, documented check of the items `privacy-overrides.yaml` actually flagged — not a full re-screening of the whole archive, since that list is sparse by design (`PRIVACY.md`) and a custodian re-reading everything from scratch isn't realistic. For each flagged `restricted`/`third-party-privacy` item, the reviewer records a best-effort status: believed deceased, believed still living, or unknown. `data/person/people.yaml` (`FORMAT.md`), if the creator used it to record identifying details for the people a flag refers to, is exactly what makes this judgment possible at all without the reviewer having to piece together a stranger's identity from a decrypted email cold.
+
+**Bounded, not indefinite.** A tempting default is "if the reviewer can't confirm it's safe, keep it restricted" — but applied without a limit, that can quietly turn a policy the creator meant to eventually release into a permanent one, since proving an ordinary private person has died, decades later, with real confidence, can be genuinely impossible rather than just hard. So instead: an "unknown" or "believed still living" finding triggers a **fixed additional waiting period** (the actual length is Phase 3/`CUSTODIAN_AGREEMENT.md` territory, same as fixity-check cadence; something on the order of a decade is a reasonable starting number to negotiate from) layered on top of the original release date, not an open-ended hold. Once that additional period elapses, release proceeds on schedule regardless, unless a fresh, specifically-logged concern intervenes — the system can't be allowed to freeze on an unresolvable question forever. A "believed deceased" finding needs no extra delay; release proceeds as originally scheduled.
+
+**`never`-release items are untouched by this.** This checkpoint only ever adds caution to something that was already on its way to being released — it has no power to release something the creator explicitly marked `never`, and no power to hold something back past the bounded additional period described above.
+
+**Logged as a `privacy_rereview` entry** in `preservation-log.yaml` (`INTEGRITY.md`) — who reviewed, which flagged items were checked, the status found for each, and the resulting effective release date if an additional hold applied.
+
+**Named plainly: this is a mitigation, not a guarantee.** Whoever performs this check decades from now almost certainly never knew the creator or the people named in their archive, and has no reliable way to independently confirm an ordinary private person's life status. All this checkpoint guarantees is that the question gets asked, visibly and on the record, by someone with actual decryption access to judge it — not that the answer is always right.
+
 ## `never`
 
 No trigger ever fires — procedurally or cryptographically. Matches `ENCRYPTION.md`'s per-collection key design directly: a `never`-release collection's key is simply never reconstructed, because trustees never have occasion to contribute their shares toward it. There's nothing to confirm and nothing to log, by design.
@@ -66,9 +80,11 @@ Deliberately unformalized. The creator's free-text `description` *is* the policy
 ## Open questions
 
 - **No minimum waiting or dispute period is defined between confirmation and unlock.** A real implementation might want a safety margin (e.g., 30 days) between a logged `release_trigger` and trustees actually being permitted to unlock, to give time for a premature or fraudulent claim to be caught. Not designed here — flagged for Phase 3/4 to consider.
+- **The actual length of the bounded additional-hold period in "Pre-access privacy re-review" isn't fixed here**, deliberately, same reasoning `INTEGRITY.md` already applies to fixity-check cadence — a number that should come from a real custodian agreement (`ROADMAP.md` item 18), not be guessed at in the spec.
+- **Who's qualified or authorized to perform a pre-access privacy re-review isn't defined.** Same open problem `INTEGRITY.md` already flags for who may append to `preservation-log.yaml` generally — overlaps with Phase 3 custodian-agreement territory.
 - **No resolution process if trustees disagree** about whether a trigger is actually met. Realistically only surfaces with real capsules and real disputes (Phase 5); premature to design a resolution process without a real case to design it against.
 - **Reversing a sealed `never` (or any other) policy** isn't designed — see the `never` section above.
 
 ## Status
 
-First pass, written during Phase 2 (Specification), addressing [`ROADMAP.md`](./ROADMAP.md) item 14. This is the document on this project most dependent on Phase 3 (Legal) work that doesn't exist yet — expect it to need real revision once an actual estate lawyer looks at it, per [`CONTRIBUTING.md`](./CONTRIBUTING.md).
+First pass, written during Phase 2 (Specification), addressing [`ROADMAP.md`](./ROADMAP.md) item 14. This is the document on this project most dependent on Phase 3 (Legal) work that doesn't exist yet — expect it to need real revision once an actual estate lawyer looks at it, per [`CONTRIBUTING.md`](./CONTRIBUTING.md). Amended after Phase 5 outreach feedback (Dr. Alex Poole, Drexel) to add "Pre-access privacy re-review" — a mandatory checkpoint between unlock and access that none of the original trigger-confirmation sections addressed.
