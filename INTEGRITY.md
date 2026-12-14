@@ -47,6 +47,8 @@ Same shape as `data/provenance/events.yaml` (see `METADATA.md`), with two additi
 
 `privacy_rereview` — the mandatory checkpoint between `unlock` and `access` (`LIFECYCLE.md` stages 10-11) that re-checks whether any `privacy-overrides.yaml`-flagged item still needs to stay held back, now that the content is actually decrypted and the creator's original screening may be decades old — see `ACCESS.md`'s "Pre-access privacy re-review." `outcome` should record the status found per flagged item (believed deceased / believed still living / unknown) and `note` the resulting effective release date if an additional bounded hold applied.
 
+`disposal` — the last-resort case where a capsule (or a `never-release` collection within one) is destroyed because no successor could genuinely be found after a documented attempt — see `CUSTODY.md`'s "Last-resort disposal." `outcome` should record what was attempted and for how long before disposal; `note` anything else worth preserving about the fact that the content existed, since this entry is often the only thing that survives it.
+
 ### Worked example
 
 ```yaml
@@ -110,4 +112,4 @@ As with cadence, the real obligations (who must do what, by when) are Phase 3 (`
 
 ## Status
 
-First pass, written during Phase 2 (Specification), addressing [`ROADMAP.md`](./ROADMAP.md) item 11. The `preservation-log.yaml` / `data/provenance/events.yaml` split is a direct response to a gap `METADATA.md` flagged in its own "Open questions" section — still open to challenge per [`CONTRIBUTING.md`](./CONTRIBUTING.md), particularly whether a second file is the right resolution versus something simpler. Amended after Phase 5 outreach feedback (Dr. Alex Poole, Drexel) to add the `privacy_rereview` event type — see `ACCESS.md`'s "Pre-access privacy re-review."
+First pass, written during Phase 2 (Specification), addressing [`ROADMAP.md`](./ROADMAP.md) item 11. The `preservation-log.yaml` / `data/provenance/events.yaml` split is a direct response to a gap `METADATA.md` flagged in its own "Open questions" section — still open to challenge per [`CONTRIBUTING.md`](./CONTRIBUTING.md), particularly whether a second file is the right resolution versus something simpler. Amended after Phase 5 outreach feedback (Dr. Alex Poole, Drexel) to add the `privacy_rereview` event type — see `ACCESS.md`'s "Pre-access privacy re-review." Amended again, same feedback, to add the `disposal` event type — see `CUSTODY.md`'s "Last-resort disposal."

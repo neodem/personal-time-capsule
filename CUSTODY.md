@@ -29,13 +29,14 @@ The sequence:
 
 ### What triggers it
 
-Any of three documented events is sufficient:
+Any of four documented events is sufficient:
 
 1. **Explicit notice** — the primary custodian formally notifies the succession chain of incapacity or closure. Unambiguous, immediate.
 2. **A documented unresponsiveness timeout** — the primary fails to complete a defined number of consecutive scheduled check-ins (the same periodic confirmation `ACTORS.md`'s custodian role and `LIFECYCLE.md` stage 8 already call for). A real small institution is arguably more likely to just quietly run out of money than to issue a formal dissolution notice, so relying on explicit notice alone leaves a real gap.
 3. **A documented breach of the Access Restriction Agreement** (`ROADMAP.md` item 17) — the custodian releases content early, or refuses to release it once its recorded trigger has actually fired. Added once `ACCESS_RESTRICTION_AGREEMENT.md` was written: a custodian that won't honor the access terms it agreed to is exactly as unfit to continue holding the capsule as one that's gone bankrupt, and treating a breach as a succession trigger means the remedy doesn't depend on anyone still being around decades later to file a lawsuit — whoever currently has standing (the executor while the estate is open, then successor custodians or trustees themselves afterward) can simply invoke it.
+4. **Voluntary deaccession, in good standing** — the custodian hasn't failed at anything; it's simply decided, for its own institutional reasons (a collecting-scope change, consolidation, a better-suited repository turning up), that it no longer wants to hold this particular capsule. This is distinct from trigger 1: notice of incapacity or closure describes an institution in trouble, while this describes one that's perfectly fine but has honestly changed its mind — a real, legitimate repository decision this document had never actually named a path for (Phase 5 outreach feedback, Dr. Alex Poole: "a repository lacks a way to give back... a capsule"). Procedurally, it's identical to the other three triggers once invoked — see "What activation and transfer actually involve," below — the only difference is *why*, and that a voluntary deaccession is expected to come with more lead time to actually find and prepare a successor, precisely because nothing is actually wrong yet.
 
-The actual interval and missed-check-in threshold for trigger 2 are committed in [`CUSTODIAN_AGREEMENT.md`](./CUSTODIAN_AGREEMENT.md) (`ROADMAP.md` item 18): one missed scheduled check-in triggers direct outreach, and a second consecutive miss with no response to that outreach triggers succession. What counts as sufficient documentation for trigger 3 is `ACCESS_RESTRICTION_AGREEMENT.md` (item 17) territory. This document only establishes that all three trigger types should be recognized — the specific numbers live in the agreements that actually bind a real custodian.
+The actual interval and missed-check-in threshold for trigger 2 are committed in [`CUSTODIAN_AGREEMENT.md`](./CUSTODIAN_AGREEMENT.md) (`ROADMAP.md` item 18): one missed scheduled check-in triggers direct outreach, and a second consecutive miss with no response to that outreach triggers succession. What counts as sufficient documentation for trigger 3 is `ACCESS_RESTRICTION_AGREEMENT.md` (item 17) territory. This document only establishes that all four trigger types should be recognized — the specific numbers live in the agreements that actually bind a real custodian.
 
 ### What activation and transfer actually involve
 
@@ -47,6 +48,15 @@ The actual interval and missed-check-in threshold for trigger 2 are committed in
 ### If the whole named chain is exhausted
 
 `THREAT_MODEL.md` #3 names this explicitly as a real risk, and this document doesn't solve it, because there isn't a mechanism that can guarantee a solution. The best available mitigation is the design already in place: a capsule that's self-describing enough for a genuinely new, previously undesignated institution to pick it up cold (`PRINCIPLES.md` #3, `THREAT_MODEL.md` #3's own mitigation direction), published and open enough (`PRINCIPLES.md` #10) that trustees or an executor motivated to find a new custodian aren't dependent on this project still existing to do it. That's a real mitigation, not a guarantee — `THREAT_MODEL.md`'s own "Explicit non-goals" section already says as much: no specific custodian's survival, including any in the original chain, is something this design can promise.
+
+### Last-resort disposal, if no successor can genuinely be found
+
+A harder version of the exhausted-chain problem above, and the other half of the "no way to give back or dispose" gap: it isn't enough to say a custodian *can* hand off (voluntary deaccession, trigger 4 above) if the honest answer, after real effort, turns out to be that nobody will take it — especially likely for a `never-release` collection, which by definition has never benefited anyone and never will until (if ever) its policy changes, making it the least attractive thing in the capsule for any new custodian to accept the cost of forever. This document doesn't pretend there's a good outcome here, only a more honest one than silence:
+
+1. **A deaccessioning custodian (or an exhausted-chain successor search) must document a genuine attempt to place the capsule before disposal is even considered** — the full named successor chain, plus a real effort to find a new institution (a preservation consortium, a peer archive, a public listing), not just the first "no" from the top of the list.
+2. **A mandatory public notice-and-waiting period precedes any actual disposal** — long enough that a late-arriving successor (another institution, a reappearing trustee, the creator's own descendants) has a real chance to intervene before anything is destroyed. The actual length is Phase 3/`CUSTODIAN_AGREEMENT.md` territory, not fixed here, same pattern as every other real number this document defers.
+3. **Disposal is logged even though the content is gone** — a `disposal` entry in `preservation-log.yaml` (`INTEGRITY.md`) recording what was attempted, for how long, and why no successor was found, so the *fact* that something existed and was lost survives even when the thing itself doesn't. A capsule that simply vanishes with no record at all is a worse outcome than one honestly marked as lost — the same principle `INTEGRITY.md` already applies to a fixity check that can't be recovered from.
+4. **This is a last resort, not a convenience** — it exists so a custodian facing an actually unsolvable situation has an honest, documented way through it, not so that disposal becomes an easy way to avoid the real cost `never-release` storage was always going to require. See `CUSTODIAN_AGREEMENT.md`'s Open questions for the funding-sustainability gap this doesn't close.
 
 ## Trustee succession
 
@@ -91,6 +101,19 @@ A fundamentally different problem from custodian succession. A custodian holds a
   agent: "Riverside Public Library"
   outcome: "Primary custodian (Springfield Historical Society) missed 4 consecutive annual fixity-check confirmations; documented-unresponsiveness trigger per CUSTODY.md"
   note: "Replica verified against manifest-sha256.txt/tagmanifest-sha256.txt on receipt from the last custodian-held copy before transfer; Riverside Public Library is now the de facto primary custodian"
+
+- date: "2138-03-01"
+  type: succession_transfer
+  agent: "Riverside Public Library; Regional Digital Preservation Consortium"
+  outcome: "Voluntary deaccession, in good standing — Riverside Public Library narrowed its collecting scope and gave 18 months' notice to find a successor; no failure or breach involved"
+  note: "Replica verified against manifest-sha256.txt/tagmanifest-sha256.txt on receipt; Regional Digital Preservation Consortium is now the de facto primary custodian"
+
+- date: "2190-11-02"
+  type: disposal
+  agent: "Regional Digital Preservation Consortium"
+  collection: diary-never-release
+  outcome: "No successor found after a documented 3-year search (named chain, 4 peer consortia, 1 public listing); 1-year public notice period elapsed with no response; content destroyed"
+  note: "never-release collection, so no prior access occurred; this entry is the only remaining record that the collection existed at all"
 ```
 
 ### `SLIP-0039`'s unused group structure
@@ -106,7 +129,9 @@ A fundamentally different problem from custodian succession. A custodian holds a
 
 ## Open questions
 
-- **Exhausted succession chains** (custodian or trustee) have no resolution here, only the mitigation-by-design described above. Real capsules and real institutional failures (Phase 5) are the only way to learn whether that's enough in practice.
+- **Exhausted succession chains** (custodian or trustee) have no resolution here, only the mitigation-by-design described above, plus last-resort disposal for the custodian case. Real capsules and real institutional failures (Phase 5) are the only way to learn whether that's enough in practice.
+- **Funding for genuinely indefinite storage — especially `never-release` collections, which can never offset their cost with any use — isn't solved by naming a disposal path.** Disposal is the honest last resort when no successor exists, not an answer to the underlying cost problem; see `CUSTODIAN_AGREEMENT.md`'s "Open questions" for the funding-sustainability gap this document doesn't attempt to close.
+- **The length of the attempted-placement period and the public notice-and-waiting period before disposal** aren't fixed here, same as every other real number this document defers to `CUSTODIAN_AGREEMENT.md` (Phase 3).
 - **Old trustee shares from a no-fault departure aren't cryptographically revoked**, only made irrelevant going forward — if the underlying key wasn't rotated, an old share technically still reconstructs it. This relies on the departed trustee actually destroying their old share, which this document can recommend but not enforce, similar to every other honesty-dependent step in this project's threat model.
 - **Legal standing for a new, previously undesignated custodian** stepping in after an exhausted chain isn't addressed — Phase 3.
 - **How many physical copies a creator should make before initial deposit, and whether each custodian in the chain should receive its own shipment versus relying on the primary to replicate onward**, isn't addressed. Neither is who bears the cost or liability if a shipped drive is lost or damaged in transit.
@@ -114,4 +139,4 @@ A fundamentally different problem from custodian succession. A custodian holds a
 
 ## Status
 
-First pass, written during Phase 2 (Specification), addressing [`ROADMAP.md`](./ROADMAP.md) item 15 — the last Phase 2 item. Amended during Phase 3 to add breach of the Access Restriction Agreement as a third custodian-succession trigger (`ACCESS_RESTRICTION_AGREEMENT.md`, item 17). Amended again after a Phase 5 conversation to add the "Initial deposit" section above — the creator-to-primary-custodian transfer this document had never actually worked out, despite covering every later succession transfer in detail. Amended once more after Phase 5 outreach feedback (Dr. Alex Poole, Drexel) to make cataloging/accessioning an explicit, gating step of initial deposit rather than something left implicit. Still open to challenge per [`CONTRIBUTING.md`](./CONTRIBUTING.md), especially the reactive-vs-proactive trustee rotation call and the for-cause/no-fault distinction, which haven't been reviewed by anyone with real institutional succession or cryptographic key-management experience.
+First pass, written during Phase 2 (Specification), addressing [`ROADMAP.md`](./ROADMAP.md) item 15 — the last Phase 2 item. Amended during Phase 3 to add breach of the Access Restriction Agreement as a third custodian-succession trigger (`ACCESS_RESTRICTION_AGREEMENT.md`, item 17). Amended again after a Phase 5 conversation to add the "Initial deposit" section above — the creator-to-primary-custodian transfer this document had never actually worked out, despite covering every later succession transfer in detail. Amended once more after Phase 5 outreach feedback (Dr. Alex Poole, Drexel) to make cataloging/accessioning an explicit, gating step of initial deposit rather than something left implicit, and again to add voluntary deaccession as a fourth, non-failure succession trigger plus a last-resort disposal path for when no successor can genuinely be found — the "a repository lacks a way to give back or dispose of a capsule" half of the same feedback. Still open to challenge per [`CONTRIBUTING.md`](./CONTRIBUTING.md), especially the reactive-vs-proactive trustee rotation call and the for-cause/no-fault distinction, which haven't been reviewed by anyone with real institutional succession or cryptographic key-management experience.
