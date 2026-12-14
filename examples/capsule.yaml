@@ -21,10 +21,19 @@ capsule:
     contact: "jane@example.org"
 
 purpose:
+  # Written with a custodian's acceptance decision in mind, not just a
+  # future reader's -- this field stays plaintext no matter what the
+  # rest of the capsule does, so it's what a repository actually has
+  # to go on when deciding whether to accept, potentially decades
+  # before anything unlocks. See ../FORMAT.md's "purpose" section.
   description: >
     A personal historical archive documenting an ordinary life —
     email, photographs, writing, and home video from 1995 onward —
-    for descendants and future historians.
+    for descendants and future historians. Jane Smith was a public
+    school teacher in Springfield; nothing in this archive involves
+    public figures, litigation, or classified material. Most
+    collections are restricted until 2076 by personal choice, not
+    because of any known legal or safety concern.
 
 # Optional — most capsules are a creator's only one, and this one (Jane's
 # first) doesn't actually use it. Shown here for reference: if Jane later
@@ -107,8 +116,17 @@ collections:
 
   - name: person
     path: data/person
-    # the human-context layer itself (biography, timeline, people, places)
-    # no override: inherits the capsule default
+    # the human-context layer itself (biography, timeline, people, places).
+    # Overridden to public/immediate here, deliberately, rather than
+    # inheriting the capsule default like most of the other collections
+    # above -- Jane wants a receiving custodian to be able to read her
+    # actual biography at deposit, not just the short `purpose` summary,
+    # when deciding whether to accept. See ../FORMAT.md's "collections"
+    # section and ../ACCESS.md. A creator who'd rather keep this locked
+    # down with everything else only needs to delete this override.
+    privacy_zone: public
+    release_policy:
+      type: immediate
 
   - name: provenance
     path: data/provenance
@@ -134,9 +152,12 @@ custody:
       type: institution
 
 # Covers every collection that doesn't declare its own `encryption`
-# override above (photos, writing, person, provenance) — all inheriting
-# the capsule-wide default_release_policy (fixed_date, 2076-08-20).
-# See ../ENCRYPTION.md (ROADMAP.md item 13).
+# override above (photos, writing, provenance) — all inheriting the
+# capsule-wide default_release_policy (fixed_date, 2076-08-20). `person`
+# is excluded from this: its own `immediate` release_policy above means
+# it's never encrypted in the first place, regardless of this default.
+# See ../ENCRYPTION.md (ROADMAP.md item 13) and ../ACCESS.md's `immediate`
+# section.
 encryption:
   status: planned    # planned | encrypted | none
   algorithm: xchacha20-poly1305
