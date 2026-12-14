@@ -64,6 +64,8 @@ A gap distinct from everything above: all of the preceding sections are about co
 
 No trigger ever fires — procedurally or cryptographically. Matches `ENCRYPTION.md`'s per-collection key design directly: a `never`-release collection's key is simply never reconstructed, because trustees never have occasion to contribute their shares toward it. There's nothing to confirm and nothing to log, by design.
 
+**This is also the case that costs a custodian the most for the least justification.** A collection nobody will ever read still has to be stored, replicated, and fixity-checked exactly like everything else, forever, with no eventual access to offset that cost — a real, named gap (Phase 5 outreach feedback, Dr. Alex Poole, Drexel). This document doesn't solve the funding side of that (`CUSTODIAN_AGREEMENT.md`'s Open questions), but `CUSTODY.md`'s "Voluntary deaccessioning" and "Last-resort disposal" sections at least give a custodian an honest way out if that cost ever turns out to be unsustainable.
+
 If a creator later wants to reverse a sealed, deposited capsule's `never` policy — a genuine change of heart, decades on — that's an exceptional case this document doesn't resolve. It would intersect with `INTEGRITY.md`'s `reseal` mechanism and would likely require an entirely new key and trustee set for that collection (the old one was deliberately never assembled), which is real, unbuilt Phase 3/4 territory. Flagged in Open questions, not designed here.
 
 ## `custom`
@@ -87,4 +89,4 @@ Deliberately unformalized. The creator's free-text `description` *is* the policy
 
 ## Status
 
-First pass, written during Phase 2 (Specification), addressing [`ROADMAP.md`](./ROADMAP.md) item 14. This is the document on this project most dependent on Phase 3 (Legal) work that doesn't exist yet — expect it to need real revision once an actual estate lawyer looks at it, per [`CONTRIBUTING.md`](./CONTRIBUTING.md). Amended after Phase 5 outreach feedback (Dr. Alex Poole, Drexel) to add "Pre-access privacy re-review" — a mandatory checkpoint between unlock and access that none of the original trigger-confirmation sections addressed.
+First pass, written during Phase 2 (Specification), addressing [`ROADMAP.md`](./ROADMAP.md) item 14. This is the document on this project most dependent on Phase 3 (Legal) work that doesn't exist yet — expect it to need real revision once an actual estate lawyer looks at it, per [`CONTRIBUTING.md`](./CONTRIBUTING.md). Amended after Phase 5 outreach feedback (Dr. Alex Poole, Drexel) to add "Pre-access privacy re-review" — a mandatory checkpoint between unlock and access that none of the original trigger-confirmation sections addressed. Amended again, same feedback, to name the `never` policy's indefinite-cost problem explicitly and point to `CUSTODY.md`'s new deaccessioning/disposal sections.
