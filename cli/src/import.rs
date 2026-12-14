@@ -148,10 +148,30 @@ fn copy_into_collection(source: &Path, collection_dir: &Path) -> Result<(usize, 
         }
         bytes_copied += fs::copy(src, dest)
             .with_context(|| format!("copying {} to {}", src.display(), dest.display()))?;
+        preserve_mtime(src, dest)?;
         files_copied += 1;
     }
 
     Ok((files_copied, bytes_copied))
+}
+
+/// `fs::copy` alone copies bytes and permissions only -- it does not carry
+/// over the source's modified time, which scholars often rely on as their
+/// only clue to when a record was actually made (Phase 5 outreach
+/// feedback, Dr. Alex Poole: "scholars often rely on those dates as the
+/// only clues as to when something was made"). Set it explicitly after
+/// every copy rather than silently losing it.
+fn preserve_mtime(src: &Path, dest: &Path) -> Result<()> {
+    let mtime = fs::metadata(src)
+        .with_context(|| format!("reading metadata for {}", src.display()))?
+        .modified()
+        .with_context(|| format!("{} has no modified time available", src.display()))?;
+    fs::File::options()
+        .write(true)
+        .open(dest)
+        .with_context(|| format!("opening {} to set its modified time", dest.display()))?
+        .set_modified(mtime)
+        .with_context(|| format!("setting modified time on {}", dest.display()))
 }
 
 /// Where a source lands under a collection: a single file goes directly
@@ -260,6 +280,39 @@ mod tests {
         assert!(events_text.contains("type: import"));
         assert!(events_text.contains("collection: photos"));
         assert!(events_text.contains(r#"path: "data/photos/photo.jpg""#));
+    }
+
+    #[test]
+    fn preserves_the_source_files_original_modified_time() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        write_test_capsule(root, LifecycleStage::Origination);
+
+        let source_dir = dir.path().join("source");
+        fs::create_dir_all(&source_dir).unwrap();
+        let source_file = source_dir.join("old.txt");
+        fs::write(&source_file, b"old content").unwrap();
+
+        // An arbitrary, clearly-not-"now" time (2015-03-18), in whole
+        // seconds to avoid filesystem sub-second-precision truncation
+        // making an exact comparison flaky.
+        let original_mtime =
+            std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_426_636_800);
+        fs::File::options()
+            .write(true)
+            .open(&source_file)
+            .unwrap()
+            .set_modified(original_mtime)
+            .unwrap();
+
+        import(root, &source_file, "writing", None, None).unwrap();
+
+        let copied = root.join("data").join("writing").join("old.txt");
+        let copied_mtime = fs::metadata(&copied).unwrap().modified().unwrap();
+        assert_eq!(
+            copied_mtime, original_mtime,
+            "ptc import must preserve a file's original modified time, not stamp it with the copy time -- scholars rely on this date"
+        );
     }
 
     #[test]
