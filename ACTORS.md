@@ -37,7 +37,7 @@ Whoever the creator intends to eventually have access — could be named family 
 
 An archive, library, or other institution that physically/digitally holds, preserves, verifies, and replicates a capsule.
 
-- **Can:** store the capsule; run integrity checks against its manifest (fixity checking, per PREMIS/LOCKSS practice); replicate it to other custodians in the succession chain; confirm the capsule's continued existence to the creator or trustees; refuse a deposit it isn't equipped to honor.
+- **Can:** store the capsule; create its own catalog/accession record for it, from `capsule.yaml`'s unencrypted fields, at deposit (`CUSTODY.md`) — so it isn't relying on institutional memory alone to recall what it holds across decades of dormant preservation; run integrity checks against its manifest (fixity checking, per PREMIS/LOCKSS practice); replicate it to other custodians in the succession chain; confirm the capsule's continued existence to the creator or trustees; refuse a deposit it isn't equipped to honor.
 - **Can't (by design, where the release policy calls for it):** decrypt or read capsule content before the release condition is met — Principle #8 means holding a capsule and being able to read it are meant to be separable. A custodian may or may not also serve as a key-holding trustee; those are different roles and shouldn't be assumed to be the same party.
 
 ## Successor custodian
