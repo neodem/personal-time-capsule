@@ -104,7 +104,7 @@ Trustees provide their keys or key-shares; if a quorum scheme is in place, enoug
 
 - **Actors:** key-holding trustee(s).
 - **Notable:** a quorum requirement here is the main technical defense against both a single coerced trustee and a single trustee becoming permanently unreachable (`THREAT_MODEL.md` #6, #7).
-- **Exit condition:** decrypted content is available to whichever custodian or party the policy designates as the release point.
+- **Exit condition:** decrypted content is available to whichever custodian or party the policy designates as the release point, and — if any item flagged by `privacy-overrides.yaml` is involved — the mandatory pre-access privacy re-review (`ACCESS.md`) has been logged.
 
 ## 11. Access
 
