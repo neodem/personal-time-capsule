@@ -419,6 +419,7 @@ fn cmd_import(args: &ImportArgs) -> Result<()> {
         collection,
         collection_path,
         collection_registered,
+        proprietary_email_files,
     } = import(
         &args.path,
         &args.source,
@@ -441,6 +442,16 @@ fn cmd_import(args: &ImportArgs) -> Result<()> {
         );
     }
     println!("Logged an import event in data/provenance/events.yaml.");
+    if !proprietary_email_files.is_empty() {
+        println!(
+            "Warning: {} file(s) look like a proprietary email container (.pst/.olm/.msg), not an open format like mbox or .eml (FORMAT.md):",
+            proprietary_email_files.len()
+        );
+        for path in &proprietary_email_files {
+            println!("  {path}");
+        }
+        println!("Consider converting these to mbox or .eml before sealing -- nothing is frozen yet.");
+    }
 
     Ok(())
 }

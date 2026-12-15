@@ -13,12 +13,24 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use walkdir::WalkDir;
 
+/// Extensions (lowercase, no dot) that mean "this is a proprietary email
+/// container" -- Outlook's PST/OLM exports, or an individual Outlook MSG
+/// file -- as opposed to an open format like mbox or `.eml`. See
+/// FORMAT.md's "Email format" note: Principle #3 (no proprietary
+/// lock-in) applies to email the same as anything else, but unlike
+/// photos/video, email's *default* export format often isn't open.
+const PROPRIETARY_EMAIL_EXTENSIONS: &[&str] = &["pst", "olm", "msg"];
+
 pub struct ImportSummary {
     pub files_copied: usize,
     pub bytes_copied: u64,
     pub collection: String,
     pub collection_path: String,
     pub collection_registered: bool,
+    /// Destination-relative paths of any imported file whose extension
+    /// matches `PROPRIETARY_EMAIL_EXTENSIONS` -- a warning, not a reason
+    /// to refuse the import; nothing is frozen until sealing.
+    pub proprietary_email_files: Vec<String>,
 }
 
 pub fn import(
@@ -58,7 +70,17 @@ pub fn import(
 
     guard_against_self_copy(source, &collection_dir)?;
 
-    let (files_copied, bytes_copied) = copy_into_collection(source, &collection_dir)?;
+    let (files_copied, bytes_copied, proprietary_email_paths) =
+        copy_into_collection(source, &collection_dir)?;
+    let proprietary_email_files = proprietary_email_paths
+        .iter()
+        .map(|p| {
+            p.strip_prefix(root)
+                .unwrap_or(p)
+                .to_string_lossy()
+                .replace('\\', "/")
+        })
+        .collect();
 
     if collection_registered {
         model::patch_add_collection(&capsule_yaml_path, collection, &collection_rel_path)?;
@@ -100,6 +122,7 @@ pub fn import(
         collection: collection.to_string(),
         collection_path: collection_rel_path,
         collection_registered,
+        proprietary_email_files,
     })
 }
 
@@ -123,7 +146,7 @@ fn guard_against_self_copy(source: &Path, collection_dir: &Path) -> Result<()> {
 /// Refuses (without copying anything) if any destination file already
 /// exists, rather than silently overwriting or leaving a half-finished
 /// copy behind.
-fn copy_into_collection(source: &Path, collection_dir: &Path) -> Result<(usize, u64)> {
+fn copy_into_collection(source: &Path, collection_dir: &Path) -> Result<(usize, u64, Vec<PathBuf>)> {
     let pairs = plan_copy(source, collection_dir)?;
 
     let conflicts: Vec<&PathBuf> = pairs
@@ -142,6 +165,7 @@ fn copy_into_collection(source: &Path, collection_dir: &Path) -> Result<(usize, 
 
     let mut files_copied = 0usize;
     let mut bytes_copied = 0u64;
+    let mut proprietary_email_files = Vec::new();
     for (src, dest) in &pairs {
         if let Some(parent) = dest.parent() {
             fs::create_dir_all(parent).with_context(|| format!("creating {}", parent.display()))?;
@@ -150,9 +174,26 @@ fn copy_into_collection(source: &Path, collection_dir: &Path) -> Result<(usize, 
             .with_context(|| format!("copying {} to {}", src.display(), dest.display()))?;
         preserve_mtime(src, dest)?;
         files_copied += 1;
+        if is_proprietary_email_format(src) {
+            proprietary_email_files.push(dest.clone());
+        }
     }
 
-    Ok((files_copied, bytes_copied))
+    Ok((files_copied, bytes_copied, proprietary_email_files))
+}
+
+/// Whether `path`'s extension matches a known proprietary email
+/// container (case-insensitive) -- independent of which collection it's
+/// being imported into, since collection names are creator-defined
+/// (FORMAT.md) and not a reliable signal that a file is actually email.
+fn is_proprietary_email_format(path: &Path) -> bool {
+    path.extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| {
+            PROPRIETARY_EMAIL_EXTENSIONS
+                .iter()
+                .any(|known| known.eq_ignore_ascii_case(ext))
+        })
 }
 
 /// `fs::copy` alone copies bytes and permissions only -- it does not carry
@@ -280,6 +321,43 @@ mod tests {
         assert!(events_text.contains("type: import"));
         assert!(events_text.contains("collection: photos"));
         assert!(events_text.contains(r#"path: "data/photos/photo.jpg""#));
+    }
+
+    #[test]
+    fn warns_on_proprietary_email_container_formats() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        write_test_capsule(root, LifecycleStage::Origination);
+
+        let source_dir = dir.path().join("source");
+        fs::create_dir_all(&source_dir).unwrap();
+        let outlook_export = source_dir.join("inbox.pst");
+        fs::write(&outlook_export, b"fake pst bytes").unwrap();
+
+        // Collection name doesn't matter -- the check is file-extension
+        // based, since collection names are creator-defined (FORMAT.md),
+        // not a fixed "this one is email" taxonomy.
+        let summary = import(root, &outlook_export, "correspondence", None, None).unwrap();
+        assert_eq!(summary.proprietary_email_files.len(), 1);
+        assert_eq!(
+            summary.proprietary_email_files[0],
+            "data/correspondence/inbox.pst"
+        );
+    }
+
+    #[test]
+    fn does_not_warn_on_open_email_formats() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        write_test_capsule(root, LifecycleStage::Origination);
+
+        let source_dir = dir.path().join("source");
+        fs::create_dir_all(&source_dir).unwrap();
+        let eml_file = source_dir.join("2020-taxes.eml");
+        fs::write(&eml_file, b"From: a@example.com").unwrap();
+
+        let summary = import(root, &eml_file, "email", None, None).unwrap();
+        assert!(summary.proprietary_email_files.is_empty());
     }
 
     #[test]
