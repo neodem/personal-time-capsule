@@ -378,8 +378,14 @@ pub fn patch_add_collection(path: &Path, name: &str, collection_path: &str) -> R
     } else {
         new_lines.push(String::new());
     }
-    new_lines.push(format!("  - name: {name}"));
-    new_lines.push(format!("    path: {collection_path}"));
+    new_lines.push(format!(
+        "  - name: \"{}\"",
+        escape_yaml_double_quoted(name)
+    ));
+    new_lines.push(format!(
+        "    path: \"{}\"",
+        escape_yaml_double_quoted(collection_path)
+    ));
     if needs_header {
         new_lines.push(String::new());
     }
@@ -484,7 +490,10 @@ pub fn append_event(root: &Path, log: EventLog, fields: &EventFields) -> Result<
         escape_yaml_double_quoted(fields.agent)
     );
     if let Some(c) = fields.collection {
-        entry.push_str(&format!("  collection: {c}\n"));
+        entry.push_str(&format!(
+            "  collection: \"{}\"\n",
+            escape_yaml_double_quoted(c)
+        ));
     }
     if let Some(p) = fields.path {
         entry.push_str(&format!("  path: \"{}\"\n", escape_yaml_double_quoted(p)));
@@ -714,7 +723,7 @@ mod tests {
         let result = fs::read_to_string(&path).unwrap();
         assert_eq!(
             result,
-            "collections:\n  - name: person\n    path: data/person\n\n  - name: photos\n    path: data/photos\n\naccess:\n  default_privacy_zone: public\n"
+            "collections:\n  - name: person\n    path: data/person\n\n  - name: \"photos\"\n    path: \"data/photos\"\n\naccess:\n  default_privacy_zone: public\n"
         );
     }
 
@@ -733,7 +742,7 @@ mod tests {
         let result = fs::read_to_string(&path).unwrap();
         assert_eq!(
             result,
-            "capsule:\n  id: x\ncollections:\n  - name: photos\n    path: data/photos\n\naccess:\n  default_privacy_zone: public\n"
+            "capsule:\n  id: x\ncollections:\n  - name: \"photos\"\n    path: \"data/photos\"\n\naccess:\n  default_privacy_zone: public\n"
         );
     }
 

@@ -186,13 +186,25 @@ fn encrypt_unit(
     }
 
     let key = cipher.generate_key();
+
+    // Encrypt everything into memory before writing or removing anything
+    // -- mirrors unlock()'s "decrypt everything into memory before
+    // writing anything". A read or encryption failure partway through
+    // leaves every plaintext file untouched instead of losing the only
+    // copy of this freshly generated key (not yet returned to the
+    // caller) after it's already encrypted some files but not others.
+    let mut encrypted: Vec<(&PathBuf, PathBuf, Vec<u8>)> = Vec::with_capacity(targets.len());
     for file in &targets {
         let plaintext = fs::read(file).with_context(|| format!("reading {}", file.display()))?;
         let ciphertext = cipher
             .encrypt(&key, &plaintext)
             .with_context(|| format!("encrypting {}", file.display()))?;
         let enc_path = append_enc_extension(file);
-        fs::write(&enc_path, ciphertext)
+        encrypted.push((file, enc_path, ciphertext));
+    }
+
+    for (file, enc_path, ciphertext) in &encrypted {
+        fs::write(enc_path, ciphertext)
             .with_context(|| format!("writing {}", enc_path.display()))?;
         fs::remove_file(file).with_context(|| format!("removing plaintext {}", file.display()))?;
     }
@@ -344,7 +356,7 @@ mod tests {
 
         let log = fs::read_to_string(root.join("preservation-log.yaml")).unwrap();
         assert!(log.contains("type: encryption"));
-        assert!(log.contains("collection: email"));
+        assert!(log.contains("collection: \"email\""));
         assert!(log.contains("xchacha20-poly1305"));
 
         // capsule.yaml must be byte-for-byte untouched -- INTEGRITY.md's
