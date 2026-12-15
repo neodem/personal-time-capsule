@@ -41,7 +41,7 @@ use anyhow::{bail, Context, Result};
 use flate2::write::GzEncoder;
 use flate2::Compression;
 use std::fs::File;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 pub struct DepositSummary {
     pub verify_report: VerifyReport,
@@ -141,19 +141,7 @@ fn check_archive_path(root: &Path, archive_path: &Path) -> Result<()> {
         std::fs::canonicalize(root).with_context(|| format!("resolving {}", root.display()))?;
 
     let parent = archive_path.parent().filter(|p| !p.as_os_str().is_empty());
-    let parent_abs = match parent {
-        Some(p) if p.is_dir() => {
-            std::fs::canonicalize(p).with_context(|| format!("resolving {}", p.display()))?
-        }
-        Some(p) => {
-            // Parent doesn't exist yet -- fall back to its own parent
-            // chain, or the current directory, just to catch the common
-            // "pointed it inside the capsule" mistake; `create_archive`
-            // will create the real directory later, under --apply.
-            std::env::current_dir().unwrap_or_default().join(p)
-        }
-        None => std::env::current_dir().unwrap_or_default(),
-    };
+    let parent_abs = resolve_as_far_as_possible(parent.unwrap_or_else(|| Path::new(".")))?;
 
     if parent_abs.starts_with(&root_abs) {
         bail!(
@@ -164,6 +152,57 @@ fn check_archive_path(root: &Path, archive_path: &Path) -> Result<()> {
         );
     }
     Ok(())
+}
+
+/// Resolve `path` the same way `fs::canonicalize` would, except it
+/// tolerates `path` (or any of its trailing components) not existing
+/// yet -- the common case for `--archive`'s parent directory, which
+/// `create_archive` only creates later, under `--apply`. Unlike a
+/// filesystem-level canonicalize, this first lexically strips `.`/`..`
+/// components from the whole (possibly relative, possibly
+/// not-yet-existing) path -- necessary because the not-yet-existing
+/// tail can't be resolved by the OS, and a literal rejoin of an
+/// unresolved `..` could let a path that actually lands inside `root`
+/// evade the `starts_with` check below. Once stripped, walks up to the
+/// nearest existing ancestor, canonicalizes that (resolving any
+/// symlinks in the part that does exist), then rejoins the
+/// (now `..`-free) remaining tail.
+fn resolve_as_far_as_possible(path: &Path) -> Result<PathBuf> {
+    let abs = if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        std::env::current_dir()
+            .context("reading current directory")?
+            .join(path)
+    };
+
+    let mut normalized = PathBuf::new();
+    for component in abs.components() {
+        match component {
+            std::path::Component::ParentDir => {
+                normalized.pop();
+            }
+            std::path::Component::CurDir => {}
+            other => normalized.push(other.as_os_str()),
+        }
+    }
+
+    let mut tail = Vec::new();
+    let mut existing = normalized.as_path();
+    while !existing.exists() {
+        tail.push(existing.file_name().with_context(|| {
+            format!("{} has no existing ancestor to resolve", normalized.display())
+        })?);
+        existing = existing.parent().with_context(|| {
+            format!("no existing ancestor found for {}", normalized.display())
+        })?;
+    }
+    let mut resolved = std::fs::canonicalize(existing)
+        .with_context(|| format!("resolving {}", existing.display()))?;
+    for component in tail.into_iter().rev() {
+        resolved.push(component);
+    }
+    Ok(resolved)
 }
 
 fn create_archive(root: &Path, archive_path: &Path) -> Result<()> {
@@ -331,6 +370,48 @@ mod tests {
         );
         assert!(result.is_err());
         assert!(!bad_path.exists());
+        assert!(!root.join("preservation-log.yaml").exists());
+    }
+
+    #[test]
+    fn refuses_an_archive_path_that_resolves_inside_the_capsule_via_dotdot() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("capsule");
+        fs::create_dir_all(&root).unwrap();
+        sealed_capsule(&root);
+
+        // Absolute, and its literal (unresolved) parent doesn't exist --
+        // "decoy/nonexistent" is never created -- but lexically, the
+        // trailing ".."s cancel "decoy/nonexistent" out entirely and the
+        // path actually resolves to root/out.tar.gz, squarely inside the
+        // capsule. A purely textual starts_with check on the raw,
+        // unresolved path would miss this, since "decoy" never literally
+        // matches a component of root_abs.
+        // On POSIX, the literal "decoy/nonexistent" segment never
+        // existing means the OS can't resolve this path at all without
+        // the lexical `..`-stripping this fix adds -- that's the actual
+        // regression this test guards against. (Some platforms resolve
+        // `..` lexically even through a non-existent intermediate
+        // directory, in which case this assertion doesn't hold, but the
+        // real assertions below -- that deposit() still refuses the
+        // path -- hold either way.)
+        let bad_path = dir
+            .path()
+            .join("decoy")
+            .join("nonexistent")
+            .join("..")
+            .join("..")
+            .join("capsule")
+            .join("out.tar.gz");
+
+        let result = deposit(
+            &root,
+            "Springfield Historical Society",
+            Some(&bad_path),
+            true,
+        );
+        assert!(result.is_err());
+        assert!(!root.join("out.tar.gz").exists());
         assert!(!root.join("preservation-log.yaml").exists());
     }
 

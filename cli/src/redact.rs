@@ -78,8 +78,16 @@ pub fn redact(root: &Path, target: &str, apply: bool) -> Result<RedactSummary> {
         }
 
         if redactions_applied > 0 {
-            let mut new_text = new_lines.join("\n");
-            if text.ends_with('\n') {
+            // `text.lines()` strips a trailing `\r` along with the `\n`,
+            // so rejoining with a bare "\n" would silently convert a
+            // CRLF file to LF-only on every line, not just the redacted
+            // one. Preserve whichever line ending the original file
+            // actually used.
+            let line_ending = if text.contains("\r\n") { "\r\n" } else { "\n" };
+            let mut new_text = new_lines.join(line_ending);
+            if text.ends_with("\r\n") {
+                new_text.push_str("\r\n");
+            } else if text.ends_with('\n') {
                 new_text.push('\n');
             }
             fs::write(&file_path, new_text)
@@ -195,6 +203,30 @@ mod tests {
         assert!(events.contains("type: screening"));
         assert!(events.contains(r#"path: "data/email/msg.eml""#));
         assert!(events.contains("2 redaction(s) applied"));
+    }
+
+    #[test]
+    fn apply_preserves_crlf_line_endings() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        write_test_capsule(root, LifecycleStage::Screening);
+        fs::create_dir_all(root.join("data").join("email")).unwrap();
+        let file = root.join("data").join("email").join("msg.eml");
+        fs::write(
+            &file,
+            "SSN: 123-45-6789\r\nHello there.\r\nBye.\r\n",
+        )
+        .unwrap();
+
+        let summary = redact(root, "data/email/msg.eml", true).unwrap();
+        assert_eq!(summary.redactions_applied, 1);
+
+        let contents = fs::read_to_string(&file).unwrap();
+        assert_eq!(
+            contents,
+            "SSN: [REDACTED]\r\nHello there.\r\nBye.\r\n",
+            "CRLF line endings on untouched lines must survive a redaction, not get silently converted to LF"
+        );
     }
 
     #[test]
