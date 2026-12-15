@@ -293,7 +293,7 @@ mod tests {
 
         let log = fs::read_to_string(root.join("preservation-log.yaml")).unwrap();
         assert!(log.contains("type: unlock"));
-        assert!(log.contains("collection: email"));
+        assert!(log.contains("collection: \"email\""));
         assert!(log.contains("xchacha20-poly1305"));
     }
 

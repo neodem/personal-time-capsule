@@ -40,8 +40,14 @@ pub fn import(
     source_description: Option<&str>,
     agent: Option<&str>,
 ) -> Result<ImportSummary> {
-    if collection.is_empty() || collection.contains(['/', '\\']) {
-        bail!("--collection must be a plain name, not a path (got {collection:?})");
+    if collection.is_empty()
+        || collection.contains(['/', '\\'])
+        || collection.chars().any(|c| c.is_control() || "\"'#:".contains(c))
+    {
+        bail!(
+            "--collection must be a plain name -- not a path, and without control characters \
+             or the characters \"'#: (got {collection:?})"
+        );
     }
     if !source.exists() {
         bail!("import source {} does not exist", source.display());
@@ -129,16 +135,45 @@ pub fn import(
 fn guard_against_self_copy(source: &Path, collection_dir: &Path) -> Result<()> {
     let source_abs =
         fs::canonicalize(source).with_context(|| format!("resolving {}", source.display()))?;
-    if let Ok(dest_abs) = fs::canonicalize(collection_dir) {
-        if dest_abs == source_abs || dest_abs.starts_with(&source_abs) {
-            bail!(
-                "import destination {} is inside (or is) the import source {} -- refusing to copy a directory into itself",
-                collection_dir.display(),
-                source.display()
-            );
-        }
+    let dest_abs = resolve_as_far_as_possible(collection_dir)?;
+    if dest_abs == source_abs || dest_abs.starts_with(&source_abs) {
+        bail!(
+            "import destination {} is inside (or is) the import source {} -- refusing to copy a directory into itself",
+            collection_dir.display(),
+            source.display()
+        );
     }
     Ok(())
+}
+
+/// Resolve `path` the same way `fs::canonicalize` would, except it
+/// tolerates `path` (or any of its trailing components) not existing
+/// yet -- the common case for a brand-new collection's directory, which
+/// `copy_into_collection` only creates *after* this guard runs. Walks up
+/// to the nearest existing ancestor, canonicalizes that, then rejoins the
+/// not-yet-existing tail components literally. Safe here specifically
+/// because the only caller's tail is always `data/<collection>`, and
+/// `<collection>` is already validated (by `import`) to contain no `/`
+/// or `\` -- so there's no `..` for an uncanonicalized rejoin to hide.
+fn resolve_as_far_as_possible(path: &Path) -> Result<PathBuf> {
+    let mut tail = Vec::new();
+    let mut existing = path;
+    while !existing.exists() {
+        tail.push(
+            existing
+                .file_name()
+                .with_context(|| format!("{} has no file/directory name", path.display()))?,
+        );
+        existing = existing
+            .parent()
+            .with_context(|| format!("no existing ancestor found for {}", path.display()))?;
+    }
+    let mut resolved =
+        fs::canonicalize(existing).with_context(|| format!("resolving {}", existing.display()))?;
+    for component in tail.into_iter().rev() {
+        resolved.push(component);
+    }
+    Ok(resolved)
 }
 
 /// Copy `source` (a file or a directory tree) into `collection_dir` -- see
@@ -293,6 +328,47 @@ mod tests {
     }
 
     #[test]
+    fn refuses_a_self_copy_into_a_brand_new_collection() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        write_test_capsule(root, LifecycleStage::Origination);
+
+        // "newcol" has never been imported into before, so
+        // data/newcol/ doesn't exist on disk yet -- exactly the case
+        // that let the self-copy guard silently no-op, since
+        // fs::canonicalize on a non-existent path used to just fail and
+        // get swallowed.
+        match import(root, root, "newcol", None, None) {
+            Ok(_) => panic!("expected a self-copy error, import succeeded instead"),
+            Err(err) => assert!(
+                err.to_string().contains("refusing to copy a directory into itself"),
+                "unexpected error: {err}"
+            ),
+        }
+        assert!(!root.join("data").join("newcol").exists());
+    }
+
+    #[test]
+    fn refuses_a_collection_name_with_yaml_special_characters() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        write_test_capsule(root, LifecycleStage::Origination);
+
+        let source_file = dir.path().join("photo.jpg");
+        fs::write(&source_file, b"x").unwrap();
+
+        for bad in ["x: y", "x\"y", "x'y", "x#y", "x\ny"] {
+            match import(root, &source_file, bad, None, None) {
+                Ok(_) => panic!("expected {bad:?} to be refused as a collection name"),
+                Err(err) => assert!(
+                    err.to_string().contains("--collection must be a plain name"),
+                    "unexpected error for {bad:?}: {err}"
+                ),
+            }
+        }
+    }
+
+    #[test]
     fn imports_a_single_file_and_registers_collection() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
@@ -312,14 +388,14 @@ mod tests {
         assert!(copied.exists());
 
         let capsule_text = fs::read_to_string(root.join("capsule.yaml")).unwrap();
-        assert!(capsule_text.contains("- name: photos"));
-        assert!(capsule_text.contains("path: data/photos"));
+        assert!(capsule_text.contains("- name: \"photos\""));
+        assert!(capsule_text.contains("path: \"data/photos\""));
         assert!(capsule_text.contains("lifecycle_stage: import"));
 
         let events_text =
             fs::read_to_string(root.join("data").join("provenance").join("events.yaml")).unwrap();
         assert!(events_text.contains("type: import"));
-        assert!(events_text.contains("collection: photos"));
+        assert!(events_text.contains("collection: \"photos\""));
         assert!(events_text.contains(r#"path: "data/photos/photo.jpg""#));
     }
 
@@ -528,6 +604,9 @@ mod tests {
         assert!(!summary.collection_registered);
 
         let capsule_text = fs::read_to_string(&capsule_path).unwrap();
+        // Still the original hand-written (unquoted) line -- the
+        // collection was already declared, so patch_add_collection never
+        // ran and nothing was rewritten.
         assert_eq!(capsule_text.matches("- name: photos").count(), 1);
         assert!(capsule_text.contains("# a hand-written comment"));
     }
