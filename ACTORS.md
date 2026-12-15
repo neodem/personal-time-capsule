@@ -11,6 +11,7 @@ The person whose digital life the capsule documents. In the vast majority of cas
 - **Can:** decide what goes into the capsule and what's excluded; annotate it with human context; set the privacy zone for any item; choose the release policy (including changing it, while the capsule is still under their control); choose the custodian(s) and successor chain; choose or delegate key custody; amend or add to the capsule up until it's sealed and deposited (see `LIFECYCLE.md`); revoke or redirect any of the above at will.
 - **Can't:** be forced by the standard itself into a particular structure, level of curation, or disclosure — Principle #6 (preserve the mess) means the tooling should never require tidiness as a precondition for preservation.
 - **Holds keys?** Initially yes, by default — the creator controls their own material until they choose to lock it.
+- **This role bundles two things archival practice usually keeps separate: the person who *authored* the content, and the person who *donates* the finished collection.** For the overwhelming common case — someone assembling their own life's record — that's one person, so collapsing them here is a harmless simplification, not an oversight. But a capsule's email collection is mostly messages the creator *received*, not wrote, and `DEED_OF_GIFT.md` already has to track that split explicitly (see its "Copyright default" section) even though `ACTORS.md` only names one role. Worth knowing the split exists before assuming "creator" always means "author of everything inside."
 
 ## Assistant / delegate
 
@@ -84,4 +85,4 @@ The people (currently: this project's contributors) who build and publish the sp
 
 ## Status
 
-First pass, written during Phase 1 (Definition), alongside `THREAT_MODEL.md` and `LIFECYCLE.md`. Expect roles here — especially key-holding trustee and executor — to get more precise once Phase 3 (Legal) work starts.
+First pass, written during Phase 1 (Definition), alongside `THREAT_MODEL.md` and `LIFECYCLE.md`. Expect roles here — especially key-holding trustee and executor — to get more precise once Phase 3 (Legal) work starts. Amended after comparing this document's vocabulary against a community email-archiving glossary (Phase 5 outreach context) to name the author/donor bundling in the Creator role explicitly — see also `DEED_OF_GIFT.md` and `CUSTODY.md`'s Open questions for the gap that comparison also surfaced.
