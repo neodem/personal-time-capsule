@@ -16,7 +16,7 @@ The usual counter-argument — AES-GCM is in every language's standard library, 
 
 - **Key size:** 256-bit, generated fresh per encryption unit (see "Encryption granularity," below) — never derived from a passphrase directly.
 - **Nonce:** 192-bit, generated randomly per file; safe to do so without any counter or coordination.
-- `capsule.yaml`'s `encryption.algorithm` field is locked to the single value `"xchacha20-poly1305"` (see `schema/capsule.schema.json`) — deliberately not creator-selectable. Crypto-agility (letting each capsule pick its own algorithm) is a well-known source of long-term maintenance and downgrade-attack risk; one vetted default, changeable only via a future `spec_version` bump, is simpler to implement correctly and to verify independently.
+- `capsule.yaml`'s `encryption.algorithm` field is locked to the single value `"xchacha20-poly1305"` (see `schema/capsule.schema.json`) — deliberately not creator-selectable. Crypto-agility (letting each capsule pick its own algorithm) is a well-known source of long-term maintenance and downgrade-attack risk; one vetted default, changeable only via a future `spec_version` bump (a major one — see [`VERSIONING.md`](./VERSIONING.md)), is simpler to implement correctly and to verify independently.
 
 ## Key-splitting: SLIP-0039
 
