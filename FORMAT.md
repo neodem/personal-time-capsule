@@ -107,7 +107,7 @@ A machine-checkable schema for this file lives at [`schema/capsule.schema.json`]
 
 ### `capsule`
 
-Identity of the capsule itself: `spec_version` (`PTC-0.1` for this draft), a stable `id`, the `created` date (Lifecycle stage 1 — Origination), and `creator` info. Per Principle #2, the creator controls what identifying information appears here at all — none of these sub-fields beyond `spec_version`, `id`, and `created` should be treated as required.
+Identity of the capsule itself: `spec_version` (`PTC-0.1` for this draft — see [`VERSIONING.md`](./VERSIONING.md) for what actually changes this number and what it promises), a stable `id`, the `created` date (Lifecycle stage 1 — Origination), and `creator` info. Per Principle #2, the creator controls what identifying information appears here at all — none of these sub-fields beyond `spec_version`, `id`, and `created` should be treated as required.
 
 ### `purpose`
 
